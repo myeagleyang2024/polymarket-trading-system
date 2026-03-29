@@ -1,0 +1,53 @@
+# Market Service Configuration
+
+# WebSocket Configuration
+websocket_url: "wss://polymarket.com/ws"
+api_key: "${POLYMARKET_API_KEY}"
+
+# Cache Configuration
+cache_size: 10000  # Maximum number of events to cache
+cache_window: "5m" # Keep events for 5 minutes
+
+# Reconnection Configuration
+max_retries: 10    # Maximum reconnection attempts
+retry_delay: "5s"  # Delay between retries
+
+# Markets to subscribe to
+markets:
+  - "market_001"  # Example market IDs
+  - "market_002"
+  - "market_003"
+  - "market_004"
+  - "market_005"
+
+# Processor Configuration
+processors:
+  - name: "trade_logger"
+    enabled: true
+    config:
+      log_level: "info"
+      
+  - name: "market_analyzer"
+    enabled: true
+    config:
+      price_change_threshold: 1.0  # Percent
+      large_trade_threshold: 1000  # Size
+      
+  - name: "risk_monitor"
+    enabled: true
+    config:
+      extreme_price_min: 0.01
+      extreme_price_max: 1000
+      large_trade_threshold: 10000
+
+# Monitoring Configuration
+monitoring:
+  enabled: true
+  stats_interval: "30s"
+  health_check_interval: "30s"
+  
+# Logging Configuration
+logging:
+  level: "info"
+  format: "json"
+  output: "stdout"

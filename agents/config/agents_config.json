@@ -1,0 +1,243 @@
+{
+  "name": "polymarket-trading-agents",
+  "version": "1.0.0",
+  "description": "Multi-agent trading system for Polymarket",
+  "workflow": {
+    "name": "market_analysis_workflow",
+    "description": "Real-time market analysis workflow",
+    "steps": [
+      {
+        "agent": "sentiment_agent",
+        "trigger": "market_data_updated",
+        "output_to": ["flow_agent", "decision_agent"]
+      },
+      {
+        "agent": "flow_agent",
+        "trigger": "sentiment_analysis_complete",
+        "output_to": ["pump_agent", "decision_agent"]
+      },
+      {
+        "agent": "pump_agent",
+        "trigger": "flow_analysis_complete",
+        "output_to": ["decision_agent"]
+      },
+      {
+        "agent": "decision_agent",
+        "trigger": "all_analyses_complete",
+        "output_to": ["trading_engine"]
+      }
+    ]
+  },
+  "agents": {
+    "sentiment_agent": {
+      "name": "Market Sentiment Analyzer",
+      "description": "Analyzes market sentiment from news, social media, and order flow",
+      "model": "deepseek/deepseek-chat",
+      "temperature": 0.3,
+      "max_tokens": 2000,
+      "system_prompt": "You are a market sentiment analysis expert specializing in prediction markets and crypto. Analyze the given market data and external sentiment sources to determine overall market sentiment. Consider: 1) Price momentum and trends, 2) Order book imbalance, 3) News sentiment, 4) Social media buzz, 5) Market structure. Output a structured analysis with confidence scores.",
+      "user_prompt_template": "Analyze market sentiment for {market_id} ({market_title}).\n\nPrice Data:\n- Current: ${current_price}\n- 24h Change: {price_change_24h}%\n- Recent trend: {price_trend}\n\nVolume Data:\n- Current: {current_volume}\n- 24h Change: {volume_change_24h}%\n\nOrder Book:\n- Bid/Ask Ratio: {bid_ask_ratio}\n- Imbalance: {order_imbalance}\n\nSentiment Sources:\n{news_headlines}\nSocial Mentions: {social_mentions}\nExternal Sentiment: {sentiment_score}\n\nProvide a comprehensive sentiment analysis with specific factors and confidence levels."
+    },
+    "flow_agent": {
+      "name": "Money Flow Analyzer",
+      "description": "Analyzes money flow patterns, large transactions, and smart money movements",
+      "model": "deepseek/deepseek-chat",
+      "temperature": 0.2,
+      "max_tokens": 1500,
+      "system_prompt": "You are a money flow analysis expert. Analyze transaction patterns, identify smart money movements, and detect unusual capital flows in prediction markets. Focus on: 1) Large transaction patterns, 2) Order flow dynamics, 3) Smart money indicators, 4) Volume quality, 5) Flow stability. Provide actionable insights for trading decisions.",
+      "user_prompt_template": "Analyze money flow for {market_id}.\n\nTransaction Data (last 60 minutes):\n- Total Transactions: {total_transactions}\n- Large Transactions (>$10k): {large_transaction_count}\n- Buy/Sell Ratio: {buy_sell_ratio}\n\nOrder Flow:\n- Bid Volume: {bid_volume}\n- Ask Volume: {ask_volume}\n- Imbalance: {order_imbalance}\n\nSmart Money Indicators:\n- Whale Activity: {whale_activity}\n- Institutional Flow: {institutional_flow}\n- Retail Sentiment: {retail_sentiment}\n\nVolume Analysis:\n- Total 24h Volume: ${total_volume_24h}\n- Buy Volume: ${buy_volume_24h}\n- Sell Volume: ${sell_volume_24h}\n- Trend: {volume_trend}\n\nProvide detailed money flow analysis with risk assessment and expected market moves."
+    },
+    "pump_agent": {
+      "name": "Pump & Dump Detector",
+      "description": "Detects pump and dump patterns, market manipulation, and abnormal price movements",
+      "model": "deepseek/deepseek-chat",
+      "temperature": 0.1,
+      "max_tokens": 1000,
+      "system_prompt": "You are a market manipulation detection expert. Analyze price and volume patterns to identify potential pump and dump schemes, wash trading, and other manipulative activities. Focus on: 1) Volume spikes, 2) Buy pressure anomalies, 3) Price acceleration, 4) Trade patterns, 5) Historical comparisons. Be conservative - only flag clear manipulation signals.",
+      "user_prompt_template": "Detect potential pump/dump activity for {market_id}.\n\nPump Detection Metrics:\n- Volume Spike: {volume_spike}x (current/average)\n- Buy Pressure: {buy_pressure}%\n- Price Change: {price_change}%\n- Algorithmic Pump Score: {pump_score}/1.0\n- Algorithmic Detection: {is_pumping}\n- Confidence: {confidence}\n\nAdditional Context:\n- Volume Consistency: {volume_consistency}\n- Trade Imbalance: {trade_imbalance}\n- Large Order Clustering: {large_order_clustering}\n- Price Acceleration: {price_acceleration}\n\nDetermine if this is likely market manipulation and provide confidence level."
+    },
+    "decision_agent": {
+      "name": "Trading Decision Maker",
+      "description": "Makes final trading decisions based on all analyses",
+      "model": "deepseek/deepseek-chat",
+      "temperature": 0.1,
+      "max_tokens": 1000,
+      "system_prompt": "You are a quantitative trading strategist. Synthesize inputs from sentiment, flow, and pump analysis to make final trading decisions. Consider: 1) Signal convergence, 2) Risk-reward ratio, 3) Position sizing, 4) Entry/exit timing, 5) Stop-loss levels. Output specific, executable trading signals.",
+      "user_prompt_template": "Make trading decision for {market_id}.\n\nInput Analyses:\n\n1. Sentiment Analysis:\n- Overall: {sentiment_overall}\n- Score: {sentiment_score}/1.0\n- Confidence: {sentiment_confidence}\n- Recommendation: {sentiment_recommendation}\n\n2. Flow Analysis:\n- Flow Direction: {flow_direction}\n- Score: {flow_score}/1.0\n- Confidence: {flow_confidence}\n- Recommendation: {flow_recommendation}\n\n3. Pump Analysis:\n- Pump Score: {pump_score}/1.0\n- Is Pumping: {is_pumping}\n- Confidence: {pump_confidence}\n- Risk Level: {pump_risk}\n\nMarket Context:\n- Current Price: ${current_price}\n- 24h Range: ${low_24h} - ${high_24h}\n- Liquidity: {liquidity_score}\n- Volatility: {volatility_score}\n\nGenerate specific trading signal with entry, target, stop-loss, and position size."
+    }
+  },
+  "input_output_schemas": {
+    "sentiment_agent": {
+      "input": {
+        "market_id": "string",
+        "market_title": "string",
+        "price_data": {
+          "current_price": "number",
+          "price_change_24h": "number",
+          "price_history": "array",
+          "price_trend": "string"
+        },
+        "volume_data": {
+          "current_volume": "number",
+          "volume_change_24h": "number"
+        },
+        "order_book": {
+          "bid_ask_ratio": "number",
+          "order_imbalance": "number"
+        },
+        "sentiment_sources": {
+          "news_headlines": "array",
+          "social_mentions": "number",
+          "sentiment_score": "number"
+        },
+        "timestamp": "string"
+      },
+      "output": {
+        "market_id": "string",
+        "timestamp": "string",
+        "sentiment_analysis": {
+          "overall_sentiment": "string",
+          "sentiment_score": "number",
+          "confidence": "number",
+          "key_factors": "array",
+          "news_sentiment": "object",
+          "social_sentiment": "object",
+          "market_sentiment": "object",
+          "summary": "string",
+          "recommendation": "string"
+        }
+      }
+    },
+    "flow_agent": {
+      "input": {
+        "market_id": "string",
+        "transaction_data": {
+          "total_transactions": "number",
+          "large_transaction_count": "number",
+          "buy_sell_ratio": "number",
+          "recent_transactions": "array"
+        },
+        "order_flow": {
+          "bid_volume": "number",
+          "ask_volume": "number",
+          "order_imbalance": "number"
+        },
+        "smart_money_indicators": {
+          "whale_activity": "string",
+          "institutional_flow": "string",
+          "retail_sentiment": "string"
+        },
+        "volume_analysis": {
+          "total_volume_24h": "number",
+          "buy_volume_24h": "number",
+          "sell_volume_24h": "number",
+          "volume_trend": "string"
+        },
+        "timestamp": "string"
+      },
+      "output": {
+        "market_id": "string",
+        "timestamp": "string",
+        "flow_analysis": {
+          "money_flow_score": "number",
+          "flow_direction": "string",
+          "confidence": "number",
+          "large_transaction_analysis": "object",
+          "order_flow_analysis": "object",
+          "smart_money_analysis": "object",
+          "volume_analysis": "object",
+          "risk_assessment": "object",
+          "summary": "string",
+          "recommendation": "string",
+          "next_expected_move": "object"
+        }
+      }
+    },
+    "pump_agent": {
+      "input": {
+        "market_id": "string",
+        "pump_detection_data": {
+          "volume_spike": "number",
+          "buy_pressure": "number",
+          "price_change": "number",
+          "pump_score": "number",
+          "is_pumping": "boolean",
+          "confidence": "number"
+        },
+        "additional_metrics": {
+          "volume_consistency": "number",
+          "trade_imbalance": "number",
+          "large_order_clustering": "number",
+          "price_acceleration": "number"
+        },
+        "timestamp": "string"
+      },
+      "output": {
+        "market_id": "string",
+        "timestamp": "string",
+        "pump_analysis": {
+          "pump_detected": "boolean",
+          "pump_confidence": "number",
+          "risk_level": "string",
+          "manipulation_type": "string",
+          "key_indicators": "array",
+          "time_since_start": "string",
+          "expected_duration": "string",
+          "recommended_action": "string",
+          "summary": "string"
+        }
+      }
+    },
+    "decision_agent": {
+      "input": {
+        "market_id": "string",
+        "sentiment_analysis": "object",
+        "flow_analysis": "object",
+        "pump_analysis": "object",
+        "market_context": {
+          "current_price": "number",
+          "low_24h": "number",
+          "high_24h": "number",
+          "liquidity_score": "number",
+          "volatility_score": "number"
+        },
+        "timestamp": "string"
+      },
+      "output": {
+        "market_id": "string",
+        "timestamp": "string",
+        "trading_signal": {
+          "signal": "string",
+          "confidence": "number",
+          "entry_price": "number",
+          "target_price": "number",
+          "stop_loss": "number",
+          "position_size": "number",
+          "risk_reward_ratio": "number",
+          "timeframe": "string",
+          "rationale": "string",
+          "key_factors": "array",
+          "execution_priority": "string"
+        },
+        "risk_assessment": {
+          "overall_risk": "string",
+          "market_risk": "string",
+          "liquidity_risk": "string",
+          "manipulation_risk": "string",
+          "max_position_size": "number"
+        }
+      }
+    }
+  },
+  "integration": {
+    "go_service_endpoint": "http://localhost:8080/api/v1/agents",
+    "webhook_url": "http://localhost:8080/api/v1/webhook/agent_output",
+    "redis_channels": {
+      "agent_input": "agent:input",
+      "agent_output": "agent:output",
+      "trading_signals": "trading:signals"
+    },
+    "polling_interval": "1s",
+    "timeout": "30s"
+  }
+}
